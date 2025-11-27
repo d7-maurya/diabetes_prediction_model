@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diabetes Progression Predictor</title>
+    <style>
+        :root {
+            --color-primary: #2563eb;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-danger: #ef4444;
+            --color-bg: #f8fafc;
+            --color-surface: #ffffff;
+            --color-text: #1e293b;
+            --color-text-secondary: #64748b;
+            --color-border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--color-primary) 0%, #1d4ed8 100%);
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--color-surface);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--color-border);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--color-primary);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--color-text);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--color-border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-group small {
+            display: block;
+            margin-top: 4px;
+            color: var(--color-text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 24px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--color-text-secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result-card {
+            display: none;
+            background: var(--color-surface);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 2px solid var(--color-border);
+            margin-top: 30px;
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card.show {
+            display: block;
+        }
+
+        .prediction-value {
+            font-size: 3rem;
+            font-weight: 700;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 1rem;
+            margin: 10px 0;
+        }
+
+        .risk-low {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .risk-moderate {
+            background: #fed7aa;
+            color: #92400e;
+        }
+
+        .risk-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .info-item {
+            padding: 15px;
+            background: var(--color-bg);
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .info-item strong {
+            display: block;
+            color: var(--color-primary);
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .info-item span {
+            color: var(--color-text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid var(--color-border);
+            border-top: 4px solid var(--color-primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .feature-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: var(--color-bg);
+            border-left: 4px solid var(--color-primary);
+            border-radius: 4px;
+        }
+
+        .feature-info h3 {
+            margin-bottom: 10px;
+            color: var(--color-primary);
+        }
+
+        .feature-info ul {
+            list-style-position: inside;
+            color: var(--color-text-secondary);
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🩺 Diabetes Progression Predictor</h1>
+            <p>Predict diabetes progression one year ahead using patient biomarkers</p>
+        </div>
+
+        <div class="alert alert-error" id="errorAlert"></div>
+
+        <div class="grid">
+            <!-- Input Form -->
+            <div class="card">
+                <h2>📋 Patient Information</h2>
+                <form id="predictionForm">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" step="0.001" value="0.038" required>
+                        <small>Standardized age value (typical range: -0.1 to 0.1)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sex">Sex</label>
+                        <input type="number" id="sex" step="0.001" value="0.051" required>
+                        <small>Male ≈ 0.05, Female ≈ -0.04</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bmi">Body Mass Index (BMI)</label>
+                        <input type="number" id="bmi" step="0.001" value="0.062" required>
+                        <small>Standardized BMI (typical range: -0.1 to 0.2)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bp">Blood Pressure</label>
+                        <input type="number" id="bp" step="0.001" value="0.022" required>
+                        <small>Standardized blood pressure</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="s1">S1 - Total Cholesterol</label>
+                        <input type="number" id="s1" step="0.001" value="-0.044" required>
+                        <small>Blood serum measurement 1</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="s2">S2 - LDL Cholesterol</label>
+                        <input type="number" id="s2" step="0.001" value="-0.035" required>
+                        <small>Blood serum measurement 2</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="s3">S3 - HDL Cholesterol</label>
+                        <input type="number" id="s3" step="0.001" value="-0.043" required>
+                        <small>Blood serum measurement 3</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="s4">S4 - Thyroid Stimulating Hormone</label>
+                        <input type="number" id="s4" step="0.001" value="-0.003" required>
+                        <small>Blood serum measurement 4</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="s5">S5 - Lamotrigine</label>
+                        <input type="number" id="s5" step="0.001" value="0.020" required>
+                        <small>Blood serum measurement 5</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="s6">S6 - Blood Sugar Level</label>
+                        <input type="number" id="s6" step="0.001" value="-0.018" required>
+                        <small>Blood serum measurement 6</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Predict Progression</button>
+                    <button type="button" class="btn btn-secondary" onclick="resetForm()">Reset Form</button>
+                </form>
+            </div>
+
+            <!-- Information Panel -->
+            <div class="card">
+                <h2>ℹ️ About This Model</h2>
+                <p style="margin-bottom: 20px;">
+                    This machine learning model uses Linear Regression to predict diabetes progression 
+                    one year after baseline measurements. The model was trained on 442 patient samples 
+                    with 10 biomarker features.
+                </p>
+
+                <div class="info-grid">
+                    <div class="info-item">
+                        <strong>45.26%</strong>
+                        <span>Variance Explained (R²)</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>42.79</strong>
+                        <span>Mean Abs Error (MAE)</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>53.85</strong>
+                        <span>Root Mean Sq Error</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>442</strong>
+                        <span>Training Samples</span>
+                    </div>
+                </div>
+
+                <div class="feature-info">
+                    <h3>🔬 Key Predictive Features</h3>
+                    <ul>
+                        <li><strong>BMI</strong> - Strongest predictor (0.605 correlation)</li>
+                        <li><strong>S5</strong> - Blood serum 5 (0.552 correlation)</li>
+                        <li><strong>Blood Pressure</strong> - (0.445 correlation)</li>
+                        <li><strong>S4</strong> - Blood serum 4 (0.425 correlation)</li>
+                    </ul>
+                </div>
+
+                <div class="feature-info" style="margin-top: 20px;">
+                    <h3>📊 Risk Level Interpretation</h3>
+                    <ul>
+                        <li><strong>Low Risk:</strong> Score &lt; 100</li>
+                        <li><strong>Moderate Risk:</strong> Score 100-175</li>
+                        <li><strong>High Risk:</strong> Score &gt; 175</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 15px; color: var(--color-text-secondary);">Calculating prediction...</p>
+        </div>
+
+        <!-- Results Card -->
+        <div class="result-card" id="resultCard">
+            <h2 style="text-align: center; color: var(--color-primary); margin-bottom: 20px;">
+                📈 Prediction Results
+            </h2>
+            <div style="text-align: center;">
+                <div class="prediction-value" id="predictionValue">--</div>
+                <div>
+                    <span class="risk-badge" id="riskBadge">--</span>
+                </div>
+                <p style="margin-top: 20px; color: var(--color-text-secondary);">
+                    This score represents the predicted quantitative measure of diabetes progression 
+                    one year after the baseline measurements provided above.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api/predict';
+
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Hide previous results and errors
+            document.getElementById('resultCard').classList.remove('show');
+            document.getElementById('errorAlert').classList.remove('show');
+            document.getElementById('loading').classList.add('show');
+
+            // Collect form data
+            const data = {
+                age: parseFloat(document.getElementById('age').value),
+                sex: parseFloat(document.getElementById('sex').value),
+                bmi: parseFloat(document.getElementById('bmi').value),
+                bp: parseFloat(document.getElementById('bp').value),
+                s1: parseFloat(document.getElementById('s1').value),
+                s2: parseFloat(document.getElementById('s2').value),
+                s3: parseFloat(document.getElementById('s3').value),
+                s4: parseFloat(document.getElementById('s4').value),
+                s5: parseFloat(document.getElementById('s5').value),
+                s6: parseFloat(document.getElementById('s6').value)
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                
+                document.getElementById('loading').classList.remove('show');
+
+                if (result.success) {
+                    // Display results
+                    document.getElementById('predictionValue').textContent = result.prediction;
+                    
+                    const badge = document.getElementById('riskBadge');
+                    badge.textContent = `${result.risk_level} Risk`;
+                    badge.className = 'risk-badge risk-' + result.risk_level.toLowerCase();
+                    
+                    // Color the prediction value
+                    const predValue = document.getElementById('predictionValue');
+                    predValue.style.color = result.color;
+                    
+                    document.getElementById('resultCard').classList.add('show');
+                } else {
+                    showError(result.error || 'Prediction failed');
+                }
+            } catch (error) {
+                document.getElementById('loading').classList.remove('show');
+                showError('Failed to connect to server. Make sure Flask backend is running on port 5000.');
+            }
+        });
+
+        function showError(message) {
+            const errorAlert = document.getElementById('errorAlert');
+            errorAlert.textContent = '⚠️ Error: ' + message;
+            errorAlert.classList.add('show');
+        }
+
+        function resetForm() {
+            document.getElementById('predictionForm').reset();
+            document.getElementById('resultCard').classList.remove('show');
+            document.getElementById('errorAlert').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
+
